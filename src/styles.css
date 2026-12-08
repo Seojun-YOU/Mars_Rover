@@ -1,0 +1,436 @@
+/* 색, 글꼴, 모양, 좌표는 docs/spec.md 7장. 설명은 docs/design/DESIGN.md */
+:root {
+  --space: #050a1e;
+  --panel: rgba(12, 20, 48, 0.7);
+  --edge: rgba(170, 200, 255, 0.35);
+  --white: #ffffff;
+  --label: #a9b6d6;
+  --orange: #ff8a4c;
+  --cyan: #4df3e3;
+  --warn: #ff6b6b;
+  --gray: rgba(150, 160, 188, 0.34);
+  --empty: rgba(170, 200, 255, 0.16);
+  --glow: 0 0 18px rgba(130, 170, 255, 0.18);
+  --korean: 'Noto Sans KR', sans-serif;
+  --display: 'Orbitron', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--space);
+  color: var(--white);
+  font-family: var(--korean);
+  line-height: 1.35;
+}
+
+/* 1280x720 틀을 창 가운데에 둔다 */
+#root {
+  display: flex;
+  min-height: 100vh;
+}
+
+h1,
+p,
+dl,
+dd,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+.screen {
+  position: relative;
+  flex: none;
+  width: 1280px;
+  height: 720px;
+  margin: auto;
+  overflow: hidden;
+  user-select: none; /* 끌어도 글자가 선택되지 않게. 입력창은 평소대로 */
+}
+
+/* 게임 화면은 1280x720 틀이 아니라 창 전체를 써서 UI를 가장자리에 둔다 (최소 1280x720) */
+.game {
+  width: 100vw;
+  height: 100vh;
+  min-width: 1280px;
+  min-height: 720px;
+  margin: 0;
+}
+
+/* 창 전체를 채우는 3D 화면. UI 뒤에 있고 누를 수 없다 (드래그와 휠은 창에서 듣는다) */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.backdrop canvas {
+  display: block;
+}
+
+.map,
+.error,
+.title,
+.tagline,
+.start,
+.hud,
+.minimap,
+.controls,
+.command,
+.run,
+.restart {
+  position: absolute;
+}
+
+button {
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--gray);
+  box-shadow: var(--glow);
+  color: var(--white);
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.primary {
+  border-color: var(--orange);
+  background: var(--orange);
+  color: var(--space);
+}
+
+/* 타이틀의 "게임 시작"은 자동 포커스도 항상 보이게 :focus를 쓴다 */
+.start:focus,
+button:focus-visible {
+  outline: 3px solid var(--white);
+  outline-offset: 5px;
+}
+
+/* 타이틀 화면 */
+.title {
+  left: 140px;
+  top: 140px;
+  width: 1000px;
+  padding-left: 0.24em; /* 마지막 글자 뒤의 자간만큼 */
+  font: 700 70px/1.35 var(--display);
+  letter-spacing: 0.24em;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow:
+    0 0 18px rgba(255, 255, 255, 0.55),
+    0 0 46px rgba(255, 138, 76, 0.45);
+}
+
+.tagline {
+  left: 240px;
+  top: 272px;
+  width: 800px;
+  font-size: 24px;
+  font-weight: 500;
+  text-align: center;
+  text-shadow: 0 1px 8px var(--space);
+}
+
+.start {
+  left: 500px;
+  top: 358px;
+  width: 280px;
+  height: 68px;
+  font-size: 24px;
+}
+
+/* 게임 화면: 반투명 계기판 */
+.hud > div,
+.minimap,
+.controls,
+.error,
+.command {
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: var(--glow);
+}
+
+.hud {
+  left: 12px;
+  right: 12px;
+  top: 12px;
+  display: grid;
+  grid-template-columns: 260px 480px 1fr 220px 224px; /* 가운데를 비워 양쪽 모서리로 나눈다 */
+  column-gap: 12px;
+  pointer-events: none; /* 빈 곳에서는 시점을 돌릴 수 있게 */
+}
+
+.hud > div:nth-child(3) {
+  grid-column: 4;
+}
+
+.hud > div {
+  pointer-events: auto;
+  height: 78px;
+  padding: 8px 18px;
+  white-space: nowrap;
+}
+
+.hud dt {
+  color: var(--label);
+  font-size: 14px;
+}
+
+.hud dd {
+  margin-top: 4px;
+  font: 700 24px/1.35 var(--display);
+}
+
+.hud .samples {
+  color: var(--cyan);
+}
+
+.hud .fuel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fuel-block {
+  width: 24px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--empty);
+}
+
+.fuel-block.full {
+  background: var(--orange);
+  box-shadow: 0 0 8px rgba(255, 138, 76, 0.6);
+}
+
+.fuel-number {
+  margin-left: 12px;
+}
+
+.hud .direction {
+  margin-top: 1px;
+  font: 700 26px/1.35 var(--korean);
+}
+
+/* 미니맵 (왼쪽 위) */
+.minimap {
+  left: 12px;
+  top: 102px;
+  width: 220px;
+  height: 240px;
+}
+
+.minimap svg {
+  display: block;
+}
+
+.minimap text {
+  fill: var(--white);
+  font-size: 12px;
+  text-anchor: middle;
+}
+
+.minimap .minimap-north {
+  font-weight: 700;
+}
+
+.minimap-cell {
+  fill: #33222a;
+  stroke: rgba(207, 232, 255, 0.22);
+}
+
+.minimap-cell.revealed {
+  fill: #b8643c;
+}
+
+.minimap-rock {
+  fill: #4c4f5c;
+}
+
+.minimap-sample {
+  fill: #4df3e3;
+}
+
+.minimap-rover polygon {
+  fill: #ffe14d;
+  stroke: #1a0b0c;
+  stroke-width: 1.5px;
+}
+
+.controls {
+  left: 12px;
+  bottom: 108px;
+  display: grid;
+  gap: 8px;
+  width: 186px;
+  height: 240px;
+  padding: 11px 20px;
+  list-style: none;
+}
+
+.controls li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 48px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.controls kbd {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--orange);
+  color: var(--space);
+  font: 700 22px/46px var(--korean); /* Orbitron의 D는 0, O처럼 보인다 */
+  text-align: center;
+}
+
+.cost {
+  color: var(--orange);
+  font-size: 14px;
+}
+
+/* 지도 자리 */
+.map {
+  left: calc(50% - 370px);
+  top: calc(50% - 238px);
+  width: 740px;
+  height: 462px;
+  pointer-events: none;
+}
+
+.map-failed {
+  font-size: 28px;
+  line-height: 462px;
+  text-align: center;
+}
+
+/* 오류를 표시할 자리 (오른쪽 가장자리). 오류가 없으면 패널을 보이지 않는다 */
+.error {
+  right: 12px;
+  top: 102px;
+  width: 230px;
+  padding: 16px 18px;
+  color: var(--warn);
+  font-size: 18px;
+  font-weight: 500;
+  word-break: keep-all;
+  text-wrap: balance; /* 마지막 한 글자만 다음 줄로 넘어가지 않게 */
+}
+
+.error:empty {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* 게임 화면: 아래 */
+.command {
+  left: 12px;
+  bottom: 12px;
+  width: calc(100% - 372px); /* 오른쪽은 두 버튼의 자리 */
+  height: 84px;
+  padding: 0 28px;
+  color: var(--cyan);
+  font: 700 30px var(--korean);
+  letter-spacing: 8px;
+}
+
+.command:focus {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.run {
+  right: 180px;
+  bottom: 18px;
+  width: 168px;
+  height: 72px;
+  font-size: 24px;
+}
+
+/* 실행 중 */
+.command:disabled,
+.run:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.restart {
+  right: 12px;
+  bottom: 18px;
+  width: 156px;
+  height: 72px;
+  font-size: 18px;
+}
+
+/* 종료 창: 창 전체를 덮는 막과 가운데의 470x380 패널 */
+.end-layer {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  background: rgba(5, 10, 30, 0.6);
+}
+
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 470px;
+  height: 380px;
+  margin: auto;
+  border: 1px solid var(--cyan);
+  border-radius: 24px;
+  background: var(--panel);
+  box-shadow: var(--glow);
+}
+
+.end h2 {
+  margin: 0 0 6px;
+  color: var(--cyan);
+  font: 700 48px/1.35 var(--display);
+  letter-spacing: 0.12em;
+}
+
+.end.failed {
+  border-color: var(--warn);
+}
+
+.end.failed h2 {
+  color: var(--warn);
+}
+
+.end p {
+  font-size: 20px;
+}
+
+.end button {
+  width: 240px;
+  height: 52px;
+  font-size: 20px;
+}
+
+.end button.primary {
+  margin-top: 16px;
+}
+
+.end .to-title {
+  border-color: var(--white);
+  background: transparent;
+}
+
+.end button:focus {
+  outline: 3px solid var(--white);
+  outline-offset: 3px;
+}
